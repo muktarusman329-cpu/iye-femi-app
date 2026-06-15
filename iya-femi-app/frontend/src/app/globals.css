@@ -1,0 +1,98 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  --background: #fef9f3;
+  --foreground: #2d1f0f;
+  --card: rgba(255, 255, 255, 0.75);
+  --card-border: rgba(255, 255, 255, 0.4);
+  --primary: #e85d04;
+  --primary-light: #f48c06;
+  --secondary: #52b788;
+  --accent: #ffd166;
+  --muted: #8b7355;
+  --glass: rgba(255, 255, 255, 0.25);
+}
+
+.dark {
+  --background: #1a1208;
+  --foreground: #fef9f3;
+  --card: rgba(45, 31, 15, 0.85);
+  --card-border: rgba(255, 255, 255, 0.1);
+  --primary: #f48c06;
+  --primary-light: #ffb347;
+  --secondary: #74c69d;
+  --accent: #ffd166;
+  --muted: #c4a882;
+  --glass: rgba(45, 31, 15, 0.6);
+}
+
+body {
+  color: var(--foreground);
+  background: var(--background);
+  font-family: var(--font-geist-sans), system-ui, sans-serif;
+  transition: background-color 0.3s ease, color 0.3s ease;
+}
+
+@layer utilities {
+  .text-balance {
+    text-wrap: balance;
+  }
+
+  .glass {
+    background: var(--glass);
+    backdrop-filter: blur(16px);
+    -webkit-backdrop-filter: blur(16px);
+    border: 1px solid var(--card-border);
+  }
+
+  .glass-card {
+    background: var(--card);
+    backdrop-filter: blur(20px);
+    -webkit-backdrop-filter: blur(20px);
+    border: 1px solid var(--card-border);
+    box-shadow: 0 8px 32px rgba(232, 93, 4, 0.08);
+  }
+
+  .gradient-hero {
+    background: linear-gradient(135deg, #fef9f3 0%, #fff5eb 40%, #ffe8cc 100%);
+  }
+
+  .dark .gradient-hero {
+    background: linear-gradient(135deg, #1a1208 0%, #2d1f0f 50%, #3d2817 100%);
+  }
+
+  .gradient-primary {
+    background: linear-gradient(135deg, var(--primary) 0%, var(--primary-light) 100%);
+  }
+}
+
+/* Skeleton loading */
+@keyframes shimmer {
+  0% { background-position: -200% 0; }
+  100% { background-position: 200% 0; }
+}
+
+.skeleton {
+  background: linear-gradient(90deg, #f0e6d8 25%, #e8dcc8 50%, #f0e6d8 75%);
+  background-size: 200% 100%;
+  animation: shimmer 1.5s infinite;
+}
+
+.dark .skeleton {
+  background: linear-gradient(90deg, #2d1f0f 25%, #3d2817 50%, #2d1f0f 75%);
+  background-size: 200% 100%;
+}
+
+/* Scrollbar */
+::-webkit-scrollbar {
+  width: 6px;
+}
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+::-webkit-scrollbar-thumb {
+  background: var(--primary);
+  border-radius: 3px;
+}
