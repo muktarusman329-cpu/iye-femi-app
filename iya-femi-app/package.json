@@ -1,0 +1,12 @@
+{
+  "name": "iya-femi-app",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Iya-Femi Restaurant - Online Food Ordering System",
+  "scripts": {
+    "dev:backend": "cd backend && npm run dev",
+    "dev:frontend": "cd frontend && npm run dev",
+    "seed": "cd backend && npm run seed",
+    "install:all": "cd backend && npm install && cd ../frontend && npm install"
+  }
+}
