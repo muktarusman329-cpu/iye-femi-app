@@ -4,14 +4,17 @@ import { useState } from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { motion, AnimatePresence } from 'framer-motion';
-import { ShoppingBag, Menu, X, User, LayoutDashboard } from 'lucide-react';
+import { ShoppingBag, Menu, X, User, LayoutDashboard, Heart } from 'lucide-react';
 import { useCartStore } from '@/store/cartStore';
 import { useAuthStore } from '@/store/authStore';
+import { useFavoritesStore } from '@/store/favoritesStore';
 import ThemeToggle from './ThemeToggle';
+import Image from 'next/image';
 
 const navLinks = [
   { href: '/', label: 'Home' },
   { href: '/menu', label: 'Menu' },
+  { href: '/favorites', label: 'Favorites' },
   { href: '/cart', label: 'Cart' },
 ];
 
@@ -19,7 +22,9 @@ export default function Navbar() {
   const pathname = usePathname();
   const { totalItems, toggleCart } = useCartStore();
   const { user, isAdmin } = useAuthStore();
+  const { favorites } = useFavoritesStore();
   const count = totalItems();
+  const favCount = favorites.length;
   const [mobileOpen, setMobileOpen] = useState(false);
 
   return (
@@ -31,7 +36,7 @@ export default function Navbar() {
               whileHover={{ rotate: 10 }}
               className="text-2xl"
             >
-              🍲
+              <Image src="https://res.cloudinary.com/dpintbnfc/image/upload/v1781621816/favicon_jdcrtd.ico" alt="Iya-Femi" width={50} height={50} className="w-10 h-10 object-contain rounded-full" />
             </motion.span>
             <div>
               <span className="font-bold text-lg text-primary">Iya-Femi</span>
@@ -52,7 +57,7 @@ export default function Navbar() {
               </Link>
             ))}
             {isAdmin() && (
-              <Link
+              <Link    
                 href="/admin"
                 className="flex items-center gap-1 text-sm font-medium text-secondary hover:text-secondary/80"
               >
@@ -64,6 +69,27 @@ export default function Navbar() {
 
           <div className="flex items-center gap-3">
             <ThemeToggle />
+
+            <Link
+              href="/favorites"
+              className="relative p-2 rounded-full glass hover:bg-primary/10 transition-colors"
+              aria-label="Favorites"
+            >
+              <Heart className="w-5 h-5 hover:text-red-500 transition-colors" />
+              <AnimatePresence>
+                {favCount > 0 && (
+                  <motion.span
+                    key={favCount}
+                    initial={{ scale: 0 }}
+                    animate={{ scale: 1 }}
+                    exit={{ scale: 0 }}
+                    className="absolute -top-1 -right-1 w-5 h-5 bg-red-500 text-white text-[10px] rounded-full flex items-center justify-center font-bold"
+                  >
+                    {favCount}
+                  </motion.span>
+                )}
+              </AnimatePresence>
+            </Link>
 
             <motion.button
               whileTap={{ scale: 0.9 }}

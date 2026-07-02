@@ -14,6 +14,7 @@ const foodRoutes = require('./routes/foodRoutes');
 const orderRoutes = require('./routes/orderRoutes');
 const paymentRoutes = require('./routes/paymentRoutes');
 const chatRoutes = require('./routes/chatRoutes');
+const promoRoutes = require('./routes/promoRoutes');
 
 connectDB();
 
@@ -52,6 +53,7 @@ app.use('/api/foods', foodRoutes);
 app.use('/api/orders', orderRoutes);
 app.use('/api/payments', paymentRoutes);
 app.use('/api/chat', chatRoutes);
+app.use('/api/promos', promoRoutes);
 
 app.use((err, req, res, next) => {
   console.error(err.stack);

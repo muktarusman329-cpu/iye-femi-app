@@ -16,6 +16,9 @@ export default function CheckoutPage() {
   const { user } = useAuthStore();
   const [loading, setLoading] = useState(false);
   const [paymentMethod, setPaymentMethod] = useState<'paystack' | 'cod'>('cod');
+  const [promoCode, setPromoCode] = useState('');
+  const [appliedPromo, setAppliedPromo] = useState<{ code: string; discountAmount: number } | null>(null);
+  const [validatingPromo, setValidatingPromo] = useState(false);
   const [form, setForm] = useState({
     customerName: user?.name || '',
     customerPhone: user?.phone || '',
@@ -24,8 +27,30 @@ export default function CheckoutPage() {
     notes: '',
   });
 
+  const handleApplyPromo = async () => {
+    if (!promoCode.trim()) return;
+    setValidatingPromo(true);
+    try {
+      const res = await api.promos.validate({
+        code: promoCode,
+        subtotal: totalPrice(),
+      });
+      if (res.success && res.data) {
+        setAppliedPromo(res.data);
+        toast.success(`Promo code "${res.data.code}" applied!`);
+      } else {
+        toast.error(res.message || 'Invalid promo code');
+      }
+    } catch (err: any) {
+      toast.error(err.message || 'Failed to validate promo code');
+    } finally {
+      setValidatingPromo(false);
+    }
+  };
+
   const deliveryFee = totalPrice() >= 5000 ? 0 : 500;
-  const grandTotal = totalPrice() + deliveryFee;
+  const discount = appliedPromo ? appliedPromo.discountAmount : 0;
+  const grandTotal = totalPrice() - discount + deliveryFee;
 
   useEffect(() => {
     if (items.length === 0) router.push('/cart');
@@ -52,6 +77,7 @@ export default function CheckoutPage() {
         items: items.map((i) => ({ food: i._id, name: i.name, quantity: i.quantity })),
         ...form,
         paymentMethod,
+        promoCode: appliedPromo?.code || undefined,
       });
 
       const order = orderRes.data;
@@ -153,6 +179,47 @@ export default function CheckoutPage() {
           )}
         </motion.div>
 
+        {/* Promo Code section */}
+        <motion.div {...fadeInUp} className="glass-card rounded-2xl p-6 space-y-4">
+          <h2 className="font-semibold text-lg">Promo Code</h2>
+          <div className="flex gap-2">
+            <input
+              type="text"
+              placeholder="Enter promo code (e.g. JOLLOF10)"
+              value={promoCode}
+              onChange={(e) => setPromoCode(e.target.value)}
+              className="flex-1 px-4 py-3 rounded-xl glass bg-transparent outline-none uppercase focus:ring-2 focus:ring-primary/30 text-foreground"
+              disabled={!!appliedPromo}
+            />
+            {appliedPromo ? (
+              <button
+                type="button"
+                onClick={() => {
+                  setAppliedPromo(null);
+                  setPromoCode('');
+                }}
+                className="px-4 py-2 rounded-xl glass text-sm hover:bg-red-400/10 text-red-400 font-semibold"
+              >
+                Remove
+              </button>
+            ) : (
+              <button
+                type="button"
+                onClick={handleApplyPromo}
+                disabled={validatingPromo || !promoCode.trim()}
+                className="px-5 py-3 rounded-xl gradient-primary text-white font-semibold disabled:opacity-50"
+              >
+                {validatingPromo ? 'Validating...' : 'Apply'}
+              </button>
+            )}
+          </div>
+          {appliedPromo && (
+            <p className="text-xs text-secondary font-medium">
+              ✓ Promo code applied successfully!
+            </p>
+          )}
+        </motion.div>
+
         <motion.div {...fadeInUp} className="glass-card rounded-2xl p-6">
           <div className="space-y-2 mb-4">
             {items.map((item) => (
@@ -165,6 +232,12 @@ export default function CheckoutPage() {
               <span>Delivery</span>
               <span>{deliveryFee === 0 ? 'FREE' : formatPrice(deliveryFee)}</span>
             </div>
+            {discount > 0 && (
+              <div className="flex justify-between text-sm text-secondary font-medium animate-pulse-soft">
+                <span>Discount ({appliedPromo?.code})</span>
+                <span>-{formatPrice(discount)}</span>
+              </div>
+            )}
           </div>
           <div className="border-t border-white/10 pt-4 flex justify-between text-xl font-bold">
             <span>Total</span>

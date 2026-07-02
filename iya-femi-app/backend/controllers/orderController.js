@@ -1,9 +1,10 @@
 const Order = require('../models/Order');
 const Food = require('../models/Food');
+const PromoCode = require('../models/PromoCode');
 
 exports.createOrder = async (req, res) => {
   try {
-    const { items, customerName, customerPhone, customerEmail, deliveryAddress, paymentMethod, notes } =
+    const { items, customerName, customerPhone, customerEmail, deliveryAddress, paymentMethod, notes, promoCode } =
       req.body;
 
     if (!items?.length) {
@@ -28,6 +29,27 @@ exports.createOrder = async (req, res) => {
       totalAmount += food.price * item.quantity;
     }
 
+    // Apply delivery fee
+    const deliveryFee = totalAmount >= 5000 ? 0 : 500;
+
+    let discountAmount = 0;
+    let promoCodeUsed = '';
+
+    if (promoCode) {
+      const promo = await PromoCode.findOne({ code: promoCode.toUpperCase(), active: true });
+      if (promo && (!promo.expiresAt || new Date() < promo.expiresAt) && totalAmount >= promo.minOrderAmount) {
+        promoCodeUsed = promo.code;
+        if (promo.discountType === 'percentage') {
+          discountAmount = Math.round((totalAmount * promo.discountValue) / 100);
+        } else {
+          discountAmount = promo.discountValue;
+        }
+        discountAmount = Math.min(discountAmount, totalAmount);
+      }
+    }
+
+    const finalAmount = totalAmount - discountAmount + deliveryFee;
+
     const order = await Order.create({
       user: req.user?._id,
       customerName,
@@ -35,10 +57,12 @@ exports.createOrder = async (req, res) => {
       customerEmail: customerEmail || '',
       deliveryAddress,
       items: orderItems,
-      totalAmount,
+      totalAmount: finalAmount,
       paymentMethod,
       paymentStatus: paymentMethod === 'cod' ? 'cod' : 'pending',
       notes: notes || '',
+      promoCodeUsed,
+      discountAmount,
     });
 
     const populated = await Order.findById(order._id).populate('items.food');

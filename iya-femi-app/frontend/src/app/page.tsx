@@ -83,8 +83,8 @@ export default function HomePage() {
               <div className="relative w-full h-[450px]">
                 <div className="absolute inset-0 rounded-3xl overflow-hidden glass-card">
                   <Image
-                    src="https://images.unsplash.com/photo-1504674900247-0877df9cc836?w=800&q=80"
-                    alt="Delicious Nigerian food"
+                    src="https://res.cloudinary.com/dpintbnfc/image/upload/v1781555519/pexels-saizstudio-17952748_km0rvc.jpg"
+                    alt="Iya-Femi Restaurant"
                     fill
                     className="object-cover"
                     priority

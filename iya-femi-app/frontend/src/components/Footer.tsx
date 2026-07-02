@@ -18,7 +18,7 @@ export default function Footer() {
             <h3 className="text-xl font-bold text-primary">Iya-Femi Restaurant</h3>
           </div>
           <p className="text-muted text-sm max-w-md mx-auto">
-            Fresh Food, Fast Delivery — Authentic Nigerian cuisine delivered to your doorstep in Lagos and beyond.
+            Fresh Food, Fast Delivery — Authentic Nigerian cuisine delivered to your doorstep in minnaand beyond.
           </p>
           <div className="flex justify-center gap-6 text-sm text-muted">
             <Link href="/menu" className="hover:text-primary transition-colors">Menu</Link>

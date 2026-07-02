@@ -3,9 +3,10 @@
 import Image from 'next/image';
 import Link from 'next/link';
 import { motion } from 'framer-motion';
-import { Plus, Clock } from 'lucide-react';
+import { Plus, Clock, Heart } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { useCartStore } from '@/store/cartStore';
+import { useFavoritesStore } from '@/store/favoritesStore';
 import { formatPrice, type Food } from '@/utils/api';
 import { scaleIn } from '@/animations/variants';
 
@@ -16,6 +17,8 @@ interface FoodCardProps {
 
 export default function FoodCard({ food, index = 0 }: FoodCardProps) {
   const addItem = useCartStore((s) => s.addItem);
+  const { toggleFavorite, isFavorite } = useFavoritesStore();
+  const favorited = isFavorite(food._id);
 
   const handleAdd = (e: React.MouseEvent) => {
     e.preventDefault();
@@ -26,6 +29,16 @@ export default function FoodCard({ food, index = 0 }: FoodCardProps) {
       image: food.image,
     });
     toast.success(`${food.name} added to cart!`);
+  };
+
+  const handleFavorite = (e: React.MouseEvent) => {
+    e.preventDefault();
+    toggleFavorite(food);
+    if (!favorited) {
+      toast.success(`${food.name} added to favorites!`, { icon: '❤️' });
+    } else {
+      toast.success(`${food.name} removed from favorites!`);
+    }
   };
 
   return (
@@ -52,9 +65,19 @@ export default function FoodCard({ food, index = 0 }: FoodCardProps) {
                 {food.category}
               </span>
             </div>
+            <button
+              onClick={handleFavorite}
+              className="absolute top-3 right-3 p-2 rounded-full glass hover:bg-white/40 dark:hover:bg-black/40 transition-colors z-10"
+            >
+              <Heart
+                className={`w-4 h-4 transition-colors ${
+                  favorited ? 'text-red-500 fill-red-500' : 'text-foreground'
+                }`}
+              />
+            </button>
             {food.featured && (
-              <div className="absolute top-3 right-3">
-                <span className="px-2 py-1 text-xs font-bold rounded-full gradient-primary text-white">
+              <div className="absolute bottom-3 left-3">
+                <span className="px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-wider rounded-lg gradient-primary text-white shadow-sm">
                   Featured
                 </span>
               </div>

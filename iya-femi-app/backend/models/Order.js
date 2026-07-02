@@ -36,6 +36,8 @@ const orderSchema = new mongoose.Schema(
       },
     ],
     notes: { type: String, default: '' },
+    promoCodeUsed: { type: String, default: '' },
+    discountAmount: { type: Number, default: 0 },
   },
   { timestamps: true }
 );

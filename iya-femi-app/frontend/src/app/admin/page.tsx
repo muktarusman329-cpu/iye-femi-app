@@ -12,6 +12,7 @@ import {
   Plus,
   Trash2,
   LogOut,
+  Edit,
 } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { api, formatPrice, type Food, type Order } from '@/utils/api';
@@ -29,6 +30,32 @@ const statusColors: Record<string, string> = {
   cancelled: 'bg-red-400/20 text-red-400',
 };
 
+const playChime = () => {
+  if (typeof window === 'undefined') return;
+  try {
+    const AudioContext = window.AudioContext || (window as any).webkitAudioContext;
+    if (!AudioContext) return;
+    const ctx = new AudioContext();
+    const playNote = (frequency: number, startTime: number, duration: number) => {
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.type = 'sine';
+      osc.frequency.setValueAtTime(frequency, startTime);
+      gain.gain.setValueAtTime(0.15, startTime);
+      gain.gain.exponentialRampToValueAtTime(0.0001, startTime + duration);
+      osc.connect(gain);
+      gain.connect(ctx.destination);
+      osc.start(startTime);
+      osc.stop(startTime + duration);
+    };
+    const now = ctx.currentTime;
+    playNote(523.25, now, 0.4);
+    playNote(783.99, now + 0.12, 0.5);
+  } catch (err) {
+    console.warn('Audio play failed:', err);
+  }
+};
+
 export default function AdminPage() {
   const router = useRouter();
   const { user, isAdmin, logout } = useAuthStore();
@@ -41,8 +68,9 @@ export default function AdminPage() {
   const [chatMessages, setChatMessages] = useState<Array<{ _id: string; content: string; sender: string; createdAt: string }>>([]);
   const [chatInput, setChatInput] = useState('');
   const [showFoodForm, setShowFoodForm] = useState(false);
+  const [editingFoodId, setEditingFoodId] = useState<string | null>(null);
   const [foodForm, setFoodForm] = useState({
-    name: '', description: '', price: '', category: 'Rice', image: '', featured: false,
+    name: '', description: '', price: '', category: 'Rice', image: '', featured: false, available: true,
   });
 
   useEffect(() => {
@@ -62,6 +90,7 @@ export default function AdminPage() {
     socket.on('newOrder', (order: Order) => {
       setOrders((prev) => [order, ...prev]);
       toast.success('New order received!');
+      playChime();
     });
     socket.on('adminNewMessage', () => {
       api.chat.getSessions().then((res) => setChatSessions(res.data || []));
@@ -77,7 +106,7 @@ export default function AdminPage() {
     try {
       const [ordersRes, foodsRes, summaryRes, sessionsRes] = await Promise.all([
         api.orders.getAll(),
-        api.foods.getAll(),
+        api.foods.getAll({ available: 'false' }),
         api.orders.getSummary(),
         api.chat.getSessions(),
       ]);
@@ -103,17 +132,49 @@ export default function AdminPage() {
   const handleCreateFood = async (e: React.FormEvent) => {
     e.preventDefault();
     try {
-      await api.foods.create({
-        ...foodForm,
-        price: Number(foodForm.price),
-        available: true,
-      });
-      toast.success('Food item added');
+      if (editingFoodId) {
+        await api.foods.update(editingFoodId, {
+          ...foodForm,
+          price: Number(foodForm.price),
+        });
+        toast.success('Food item updated');
+      } else {
+        await api.foods.create({
+          ...foodForm,
+          price: Number(foodForm.price),
+        });
+        toast.success('Food item added');
+      }
       setShowFoodForm(false);
-      setFoodForm({ name: '', description: '', price: '', category: 'Rice', image: '', featured: false });
+      setEditingFoodId(null);
+      setFoodForm({ name: '', description: '', price: '', category: 'Rice', image: '', featured: false, available: true });
       loadData();
     } catch {
-      toast.error('Failed to add food');
+      toast.error(editingFoodId ? 'Failed to update food' : 'Failed to add food');
+    }
+  };
+
+  const handleEditClick = (food: Food) => {
+    setEditingFoodId(food._id);
+    setFoodForm({
+      name: food.name,
+      description: food.description,
+      price: String(food.price),
+      category: food.category,
+      image: food.image,
+      featured: food.featured,
+      available: food.available,
+    });
+    setShowFoodForm(true);
+  };
+
+  const handleToggleAvailable = async (food: Food) => {
+    try {
+      await api.foods.update(food._id, { available: !food.available });
+      toast.success(`${food.name} is now ${!food.available ? 'available' : 'sold out'}`);
+      loadData();
+    } catch {
+      toast.error('Failed to update availability');
     }
   };
 
@@ -249,15 +310,26 @@ export default function AdminPage() {
 
       {tab === 'foods' && (
         <motion.div {...fadeInUp}>
-          <button
-            onClick={() => setShowFoodForm(!showFoodForm)}
-            className="flex items-center gap-2 px-4 py-2 rounded-xl gradient-primary text-white text-sm font-medium mb-6"
-          >
-            <Plus className="w-4 h-4" /> Add Food Item
-          </button>
+          <div className="flex items-center justify-between mb-6">
+            <button
+              onClick={() => {
+                setShowFoodForm(!showFoodForm);
+                if (showFoodForm) {
+                  setEditingFoodId(null);
+                  setFoodForm({ name: '', description: '', price: '', category: 'Rice', image: '', featured: false, available: true });
+                }
+              }}
+              className="flex items-center gap-2 px-4 py-2 rounded-xl gradient-primary text-white text-sm font-medium"
+            >
+              <Plus className="w-4 h-4" /> {editingFoodId ? 'Editing Food Item' : 'Add Food Item'}
+            </button>
+          </div>
 
           {showFoodForm && (
             <form onSubmit={handleCreateFood} className="glass-card rounded-2xl p-6 mb-6 grid sm:grid-cols-2 gap-4">
+              <h3 className="sm:col-span-2 text-lg font-bold">
+                {editingFoodId ? 'Edit Food Item' : 'Add New Food Item'}
+              </h3>
               {(['name', 'description', 'price', 'image'] as const).map((field) => (
                 <input
                   key={field}
@@ -265,43 +337,104 @@ export default function AdminPage() {
                   placeholder={field.charAt(0).toUpperCase() + field.slice(1)}
                   value={foodForm[field]}
                   onChange={(e) => setFoodForm({ ...foodForm, [field]: e.target.value })}
-                  className="px-4 py-3 rounded-xl glass bg-transparent outline-none"
+                  className="px-4 py-3 rounded-xl glass bg-transparent outline-none text-foreground"
                 />
               ))}
               <select
                 value={foodForm.category}
                 onChange={(e) => setFoodForm({ ...foodForm, category: e.target.value })}
-                className="px-4 py-3 rounded-xl glass bg-transparent outline-none"
+                className="px-4 py-3 rounded-xl glass bg-transparent outline-none text-foreground"
               >
                 {['Rice', 'Swallow', 'Soup', 'Grills', 'Drinks', 'Snacks', 'Combo'].map((c) => (
                   <option key={c} value={c}>{c}</option>
                 ))}
               </select>
-              <label className="flex items-center gap-2 text-sm">
-                <input
-                  type="checkbox"
-                  checked={foodForm.featured}
-                  onChange={(e) => setFoodForm({ ...foodForm, featured: e.target.checked })}
-                />
-                Featured item
-              </label>
-              <button type="submit" className="sm:col-span-2 py-3 rounded-xl gradient-primary text-white font-medium">
-                Save Food Item
-              </button>
+              <div className="flex flex-wrap gap-6 items-center">
+                <label className="flex items-center gap-2 text-sm cursor-pointer">
+                  <input
+                    type="checkbox"
+                    checked={foodForm.featured}
+                    onChange={(e) => setFoodForm({ ...foodForm, featured: e.target.checked })}
+                    className="accent-primary"
+                  />
+                  Featured item
+                </label>
+                <label className="flex items-center gap-2 text-sm cursor-pointer">
+                  <input
+                    type="checkbox"
+                    checked={foodForm.available}
+                    onChange={(e) => setFoodForm({ ...foodForm, available: e.target.checked })}
+                    className="accent-primary"
+                  />
+                  Available (In Stock)
+                </label>
+              </div>
+              <div className="sm:col-span-2 flex gap-3 pt-2">
+                <button type="submit" className="flex-1 py-3 rounded-xl gradient-primary text-white font-medium">
+                  {editingFoodId ? 'Update Food Item' : 'Save Food Item'}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setShowFoodForm(false);
+                    setEditingFoodId(null);
+                    setFoodForm({ name: '', description: '', price: '', category: 'Rice', image: '', featured: false, available: true });
+                  }}
+                  className="px-6 py-3 rounded-xl glass hover:bg-primary/5 font-medium"
+                >
+                  Cancel
+                </button>
+              </div>
             </form>
           )}
 
           <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-4">
             {foods.map((food) => (
               <div key={food._id} className="glass-card rounded-2xl p-4 flex justify-between items-start">
-                <div>
+                <div className="space-y-1">
                   <p className="font-semibold">{food.name}</p>
                   <p className="text-primary font-bold text-sm">{formatPrice(food.price)}</p>
                   <p className="text-xs text-muted">{food.category}</p>
+                  <div className="flex flex-wrap gap-2 pt-2">
+                    <span className={`px-2 py-0.5 rounded-full text-xs font-semibold ${
+                      food.available ? 'bg-secondary/15 text-secondary' : 'bg-red-400/15 text-red-400'
+                    }`}>
+                      {food.available ? 'Available' : 'Sold Out'}
+                    </span>
+                    {food.featured && (
+                      <span className="px-2 py-0.5 rounded-full text-xs font-semibold bg-accent/25 text-foreground/80">
+                        Featured
+                      </span>
+                    )}
+                  </div>
                 </div>
-                <button onClick={() => handleDeleteFood(food._id)} className="p-2 text-red-400 hover:bg-red-400/10 rounded-lg">
-                  <Trash2 className="w-4 h-4" />
-                </button>
+                <div className="flex gap-1 flex-shrink-0">
+                  <button
+                    onClick={() => handleToggleAvailable(food)}
+                    className={`p-2 rounded-lg text-xs font-semibold border ${
+                      food.available 
+                        ? 'border-red-400/20 text-red-400 hover:bg-red-400/10' 
+                        : 'border-secondary/20 text-secondary hover:bg-secondary/10'
+                    }`}
+                    title={food.available ? 'Mark as Sold Out' : 'Mark as Available'}
+                  >
+                    {food.available ? 'Sold Out' : 'Restock'}
+                  </button>
+                  <button 
+                    onClick={() => handleEditClick(food)} 
+                    className="p-2 text-primary hover:bg-primary/10 rounded-lg border border-primary/20"
+                    title="Edit Item"
+                  >
+                    <Edit className="w-4 h-4" />
+                  </button>
+                  <button 
+                    onClick={() => handleDeleteFood(food._id)} 
+                    className="p-2 text-red-400 hover:bg-red-400/10 rounded-lg border border-red-400/20"
+                    title="Delete Item"
+                  >
+                    <Trash2 className="w-4 h-4" />
+                  </button>
+                </div>
               </div>
             ))}
           </div>

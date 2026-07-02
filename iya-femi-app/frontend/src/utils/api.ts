@@ -88,10 +88,11 @@ export const api = {
     profile: () => request<User>('/auth/profile'),
   },
   foods: {
-    getAll: (params?: { category?: string; featured?: boolean }) => {
+    getAll: (params?: { category?: string; featured?: boolean; available?: string }) => {
       const query = new URLSearchParams();
       if (params?.category) query.set('category', params.category);
       if (params?.featured) query.set('featured', 'true');
+      if (params?.available) query.set('available', params.available);
       return request<Food[]>(`/foods?${query}`);
     },
     getById: (id: string) => request<Food>(`/foods/${id}`),
@@ -129,6 +130,18 @@ export const api = {
       }),
     verify: (reference: string) =>
       request<{ verified: boolean; order: Order }>(`/payments/verify?reference=${reference}`),
+  },
+  promos: {
+    validate: (body: { code: string; subtotal: number }) =>
+      request<{
+        code: string;
+        discountType: 'percentage' | 'fixed';
+        discountValue: number;
+        discountAmount: number;
+      }>('/promos/validate', {
+        method: 'POST',
+        body: JSON.stringify(body),
+      }),
   },
   chat: {
     getMessages: (sessionId: string) =>

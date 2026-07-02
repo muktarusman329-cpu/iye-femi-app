@@ -4,11 +4,12 @@ import { useEffect, useState } from 'react';
 import { useParams } from 'next/navigation';
 import Image from 'next/image';
 import { motion } from 'framer-motion';
-import { Clock, Plus, Minus, ArrowLeft } from 'lucide-react';
+import { Clock, Plus, Minus, ArrowLeft, Heart } from 'lucide-react';
 import Link from 'next/link';
 import toast from 'react-hot-toast';
 import { api, formatPrice, type Food } from '@/utils/api';
 import { useCartStore } from '@/store/cartStore';
+import { useFavoritesStore } from '@/store/favoritesStore';
 import { fadeInUp } from '@/animations/variants';
 
 export default function FoodDetailPage() {
@@ -17,6 +18,19 @@ export default function FoodDetailPage() {
   const [quantity, setQuantity] = useState(1);
   const [loading, setLoading] = useState(true);
   const addItem = useCartStore((s) => s.addItem);
+  const { toggleFavorite, isFavorite } = useFavoritesStore();
+  const favorited = food ? isFavorite(food._id) : false;
+
+  const handleFavorite = (e: React.MouseEvent) => {
+    e.preventDefault();
+    if (!food) return;
+    toggleFavorite(food);
+    if (!favorited) {
+      toast.success(`${food.name} added to favorites!`, { icon: '❤️' });
+    } else {
+      toast.success(`${food.name} removed from favorites!`);
+    }
+  };
 
   useEffect(() => {
     if (id) {
@@ -68,6 +82,16 @@ export default function FoodDetailPage() {
           <div className="absolute top-4 left-4">
             <span className="px-3 py-1 rounded-full glass text-sm font-medium">{food.category}</span>
           </div>
+          <button
+            onClick={handleFavorite}
+            className="absolute top-4 right-4 p-2.5 rounded-full glass hover:bg-white/40 dark:hover:bg-black/40 transition-colors z-10"
+          >
+            <Heart
+              className={`w-5 h-5 transition-colors ${
+                favorited ? 'text-red-500 fill-red-500' : 'text-foreground'
+              }`}
+            />
+          </button>
         </div>
 
         <div className="p-6 sm:p-8 space-y-4">
